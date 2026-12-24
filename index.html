@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html dir="rtl" lang="ar"><head><base target="_top"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>مدرسة المثناة</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a5c42"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المثناة">
+<title>مدرسة المثناة</title>
 <style>
 :root{--bg:#f2f6f3;--card:#fff;--tx:#14231c;--mut:#62736a;--pri:#0b6b4d;--pri2:#13a579;--bd:#e1e8e3;--bad:#c0392b;--warn:#b7791f;--ok:#0b7a56}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#19221e;--tx:#e8eee9;--mut:#9aa8a0;--pri:#3fbf93;--pri2:#2aa27a;--bd:#2b3932;--bad:#ff8a80;--warn:#ffc266;--ok:#5fd6a8}}
@@ -17,12 +21,12 @@ button{cursor:pointer}.p,.on{background:linear-gradient(135deg,var(--pri),var(--
 .s-l.on{background:#d98a00}.s-a.on{background:#c0392b}.s-d.on{background:#7b1e16}.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1}
 #t{position:fixed;bottom:12px;left:12px;right:12px;background:#222;color:#fff;border-radius:12px;padding:10px;display:none;text-align:center}
 </style></head><body><div class="w">
-<div class="hero"><h1>مدرسة المثناة</h1><div class="hs">المرحلة الابتدائية — مدير المدرسة: د. وليد عمر القرشي</div></div>
+<div class="hero" style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" style="width:58px;height:58px;border-radius:14px"><div><h1>مدرسة المثناة</h1><div class="hs">المرحلة الابتدائية — مدير المدرسة: د. وليد عمر القرشي</div></div></div>
 <div id="app">جارٍ التحميل…</div></div><div id="t"></div>
 <script>
 let SB_URL='',SB_KEY='';
 try{const _q=new URLSearchParams(location.search);if(_q.get('u')&&_q.get('k')){localStorage.setItem('sbu',_q.get('u'));localStorage.setItem('sbk',_q.get('k'))}SB_URL=(localStorage.getItem('sbu')||'').replace(/\/+$/,'');SB_KEY=localStorage.getItem('sbk')||''}catch(e){}
-const ADM=new URLSearchParams(location.search).get('m')==='admin';
+const ADM=false;
 const $=s=>document.querySelector(s),esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={p:'حاضر',l:'متأخر',a:'غائب عن الطابور',d:'غائب اليوم'};
 const TN={qa:'غياب عن الطابور',qd:'غياب عن اليوم الدراسي',pa:'غياب عن حصة',ql:'تأخر صباحي',pl:'تأخر عن حصة',xe:'خروج قبل نهاية الدوام'};
