@@ -53,6 +53,12 @@ const dayPs=s=>{const d=dow(D.date);return[...new Set([...D.tt.filter(r=>r.sid==
 const isW=(s,n)=>D.sb.some(r=>r.sub===s&&r.n===n),nm=i=>D.nm[i]||'—';
 const phn=x=>{let n=(x||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('05'))n='966'+n.slice(1);return n};
 const LINK=()=>location.origin+location.pathname.replace(/[^\/]*$/,'')+'?u='+SB_URL+'&k='+SB_KEY;
+const PERMS=[['queue','تحضير الطابور'],['track','تتبع تحضير الطلاب في مدرستي'],['periods','تعديل تسجيلات الحصص والخروج'],['wait','إدارة حصص الانتظار'],['acc','المساءلات: صياغة وإرسال وتعديل وحذف'],['stats','الإحصاءات'],['ttable','تعديل الجدول المدرسي']];
+const PT={queue:['q','تحضير الطابور'],periods:['p','الحصص'],track:['k','تتبع تحضير الطلاب'],wait:['w','الانتظار'],acc:['a','المساءلات'],stats:['s','الإحصاء'],ttable:['t','الجدول']};
+const permBoxes=cur=>'<div class="sub" style="margin-top:8px">الصلاحيات الإضافية (تظهر له كتبويبات في وضع المنسوب):</div>'+PERMS.map(([k,t])=>`<label style="display:block;margin:6px 0"><input type="checkbox" class="pm" value="${k}" ${cur.includes(k)?'checked':''}> ${t}</label>`).join('');
+const permTags=cur=>PERMS.filter(([k])=>cur.includes(k)).map(([k,t])=>` <span class="tag ok">${t.split(':')[0]}</span>`).join('');
+const permTabs=()=>Object.keys(PT).filter(k=>(D.perms||'').includes(k)).map(k=>PT[k]);
+const can=x=>ADM||(D&&(D.perms||'').includes(x));
 /* دخول وتبديل الوضع */
 function seg(){$('#seg').innerHTML=`<button class="${ADM?'':'on'}" onclick="setMode(0)">👤 منسوب</button><button class="${ADM?'on':''}" onclick="setMode(1)">🛡️ إدارة</button>`}
 function setMode(a){ADM=!!a;try{localStorage.setItem('mode',a?'a':'t')}catch(e){}D=null;R=null;tab=ADM?'q':'me';box='';EDS='';boot()}
@@ -61,7 +67,7 @@ function boot(){seg();if(!SB_URL||!SB_KEY){$('#app').innerHTML='<div class="card
 function askPin(){$('#app').innerHTML='<div class="card"><b>دخول الإدارة</b><div class="row" style="margin-top:8px"><input id="pn" type="password" class="g" placeholder="رمز الإدارة"><button class="p" onclick="apin=$(\'#pn\').value.trim();load(1)">دخول</button></div></div>'}
 function pick(){$('#app').innerHTML='<div class="sub">اضغط على اسمك:</div>'+NM.map(s=>`<button class="card b" onclick="chooseMe('${s.id}')"><b>${esc(s.name)}</b> ${s.sp?`<span class="tag">${esc(s.sp)}</span>`:''}</button>`).join('')}
 function chooseMe(id){sid=id;$('#app').innerHTML=`<div class="card"><b>${esc(NM.find(s=>s.id===id).name)}</b><div class="sub">أدخل رمزك الذي استلمته من الإدارة:</div><div class="row"><input id="pn" type="password" inputmode="numeric" class="g" placeholder="الرمز"><button class="p" onclick="tpin=$('#pn').value.trim();load(1)">دخول</button></div><button onclick="boot()" style="margin-top:8px">رجوع</button></div>`}
-function load(first){call(ADM?'adm':(D&&D.cant&&date&&date!==D.today?'trk':'my'),{},d=>{if(d.err){if(first){if(ADM){apin='';askPin()}else{tpin='';sid='';boot()}}return}D=d;date=d.date;if(ADM&&!IMG.ok)loadImg();try{if(ADM)localStorage.setItem('apin',apin);else{localStorage.setItem('pin',tpin);localStorage.setItem('sid',sid)}}catch(e){}render()})}
+function load(first){call(ADM?'adm':(D&&D.full&&date&&date!==D.today?'dat':'my'),{},d=>{if(d.err){if(first){if(ADM){apin='';askPin()}else{tpin='';sid='';boot()}}return}D=d;date=d.date;if(ADM&&!IMG.ok)loadImg();try{if(ADM)localStorage.setItem('apin',apin);else{localStorage.setItem('pin',tpin);localStorage.setItem('sid',sid)}}catch(e){}render()})}
 function logout(){try{localStorage.removeItem(ADM?'apin':'pin');if(!ADM)localStorage.removeItem('sid')}catch(e){}if(ADM)apin='';else{tpin='';sid=''}D=null;boot()}
 function setDate(v){if(v){date=v;load()}}
 function setTab(t){tab=t;box='';EDS='';DEL='';if(!ADM&&t==='me'&&D.date!==D.today){date=D.today;load();return}if(t==='s'&&!R)loadR();render()}
@@ -77,14 +83,14 @@ function doDel(k){const [t,a,b]=k.split('|');
 function incidents(ids){const L=[],c=C();ids.forEach(s=>{const q=D.q[s],x=D.x[s];
  if(q&&q.s==='a')L.push({ty:'qa',sid:s});if(q&&q.s==='d')L.push({ty:'qd',sid:s});if(q&&q.s==='l')L.push({ty:'ql',sid:s,t:q.t});
  dayPs(s).forEach(n=>{const r=D.p[s+'_'+n];if(r&&mins(r.in)>ps(n))L.push({ty:'pl',sid:s,n,t:r.in,w:isW(s,n)});
-  if(r&&!(D.st||{})[s+'_'+n]&&(D.date<D.today||(D.date===D.today&&mins(nowT())>=pe(n))))L.push({ty:'sa',sid:s,n,w:isW(s,n)});
+  {const stv=(D.st||{})[s+'_'+n];if(stv==='X'||(r&&!stv&&(D.date<D.today||(D.date===D.today&&mins(nowT())>=pe(n)))))L.push({ty:'sa',sid:s,n,w:isW(s,n),v:stv==='X'?1:0})}
   if(!r&&q&&q.s!=='d'&&(D.date<D.today||(D.date===D.today&&mins(nowT())>=pe(n))))L.push({ty:'pa',sid:s,n,w:isW(s,n)})});
  if(x&&mins(x)<mins(c.e))L.push({ty:'xe',sid:s,t:x})});return L}
-const lab=i=>TN[i.ty]+(i.n?' '+i.n:'')+(i.w?' (انتظار)':'')+(i.t?' — '+i.t:'');
+const lab=i=>TN[i.ty]+(i.n?' '+i.n:'')+(i.w?' (انتظار)':'')+(i.t?' — '+i.t:'')+(i.v?' (تحقق المتتبع)':'');
 /* المنسوب */
 function act(a,n){call(a,{n},r=>{if(!r.err)load()})}
-const stBtn=n=>{const t=(D.st||{})[sid+'_'+n];return t?`<span class="tag ok">✔ حُضِّر الطلاب ${esc(t)}</span>`:`<button class="p" onclick="act('std',${n})">✅ تم تحضير الطلاب في مدرستي</button><a class="tag" target="_blank" href="https://schools.madrasati.sa">فتح مدرستي</a>`};
-const stAdm=n=>{const t=(D.st||{})[SEL+'_'+n];return t?`<span class="tag ok">✔ حُضِّر الطلاب ${esc(t)}</span><button class="d" onclick="stDel(${n})">إلغاء</button>`:`<button onclick="stSet(${n})">تسجيل تحضير الطلاب</button>`};
+const stBtn=n=>{const t=(D.st||{})[sid+'_'+n];return t==='X'?'<span class="tag bad">✖ لم يُحضَّر (تحقق المتتبع)</span>':t?`<span class="tag ok">✔ حُضِّر الطلاب ${esc(t)}</span>`:`<button class="p" onclick="act('std',${n})">✅ تم تحضير الطلاب في مدرستي</button><a class="tag" target="_blank" href="https://schools.madrasati.sa">فتح مدرستي</a>`};
+const stAdm=n=>{const t=(D.st||{})[SEL+'_'+n];return t==='X'?`<span class="tag bad">✖ لم يُحضَّر</span><button class="d" onclick="stDel(${n})">إلغاء</button>`:t?`<span class="tag ok">✔ حُضِّر الطلاب ${esc(t)}</span><button class="d" onclick="stDel(${n})">إلغاء</button>`:`<button onclick="stSet(${n})">تسجيل تحضير الطلاب</button>`};
 function stSet(n){D.st=D.st||{};D.st[SEL+'_'+n]=nowT();call('stset',{target:SEL,n,t:nowT()});render()}
 function stDel(n){delete (D.st||{})[SEL+'_'+n];call('stdel',{target:SEL,n});render()}
 function vMe(){const s=D.staff.find(x=>x.id===sid)||{name:''},q=D.q[sid],x=D.x[sid],td=D.date===D.today;
@@ -101,8 +107,8 @@ function vMe(){const s=D.staff.find(x=>x.id===sid)||{name:''},q=D.q[sid],x=D.x[s
  h+=M.length?M.map(m=>`<details class="card"><summary><b>${TN[m.ty]||'مساءلة'}${m.n?' '+m.n:''}</b> <span class="tag">${esc(m.date)}</span></summary><pre style="white-space:pre-wrap;font:inherit">${esc(m.text)}</pre></details>`).join(''):'<div class="sub">لا توجد مساءلات.</div>';
  return h}
 /* الطابور */
-function setQ(id,k){const prev=(D.q[id]||{}).s,t=(k==='l'&&date===D.today)?nowT():'';D.q[id]={s:k,t};call('q',{target:id,s:k,t});if(ADM){if(k==='d')autoOne(id,1);else if(prev==='d')call('sbclr',{abs:id},()=>load())}render()}
-function clrQ(id){const prev=(D.q[id]||{}).s;delete D.q[id];call('qdel',{target:id});if(ADM&&prev==='d')call('sbclr',{abs:id},()=>load());render()}
+function setQ(id,k){const prev=(D.q[id]||{}).s,t=(k==='l'&&date===D.today)?nowT():'';D.q[id]={s:k,t};call('q',{target:id,s:k,t});if(can('wait')){if(k==='d')autoOne(id,1);else if(prev==='d')call('sbclr',{abs:id},()=>load())}render()}
+function clrQ(id){const prev=(D.q[id]||{}).s;delete D.q[id];call('qdel',{target:id});if(can('wait')&&prev==='d')call('sbclr',{abs:id},()=>load());render()}
 function setQt(id,v){const r=D.q[id];if(r){r.t=v;call('q',{target:id,s:r.s,t:v})}}
 function vQ(){let h=ADM?dateBar():'<div class="sub">تحضير اليوم فقط</div>';const c={p:0,l:0,a:0,d:0,n:0};D.staff.forEach(s=>{const r=D.q[s.id];r?c[r.s]++:c.n++});
  h+=`<div class="stats"><div><b class="ok">${c.p}</b>حاضر</div><div><b class="warn">${c.l}</b>متأخر</div><div><b class="bad">${c.a+c.d}</b>غائب</div><div><b>${c.n}</b>لم يُسجَّل</div></div>`;
@@ -137,9 +143,9 @@ function vW(){let h=dateBar()+'<div class="row" style="margin-top:8px"><button c
    h+=`<div class="row" style="margin-top:8px"><b>حصة ${n}</b><select class="g" onchange="setSb('${s.id}',${n},this.value)"><option value="">— بدون —</option><optgroup label="ح١">${c[0].map(o).join('')}</optgroup><optgroup label="ح٢">${c[1].map(o).join('')}</optgroup><optgroup label="متاحون">${c[2].map(o).join('')}</optgroup>${cur&&!c.flat().some(x=>x.id===cur)&&sub?o(sub):''}</select>${sub&&sub.ph?`<a class="tag" target="_blank" href="https://wa.me/${phn(sub.ph)}?text=${encodeURIComponent('المكرم '+sub.name+'، تم تكليفكم بحصة انتظار ('+n+') من '+hm(ps(n))+' إلى '+hm(pe(n))+' بدلاً من '+s.name+'. مدير المدرسة د. وليد عمر القرشي')}">واتساب</a>`:''}</div>`});h+='</div>'});
  return h}
 /* المساءلات */
-function gen(i){CS=i.sid;CUR={ty:i.ty,n:i.n||0};const s=D.staff.find(x=>x.id===i.sid)||{},d=date;let hj='';try{hj=new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})}catch(e){}
+function gen(i,ret){CS=i.sid;CUR={ty:i.ty,n:i.n||0};const s=D.staff.find(x=>x.id===i.sid)||{},d=date;let hj='';try{hj=new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})}catch(e){}
  const w={qa:'غيابكم عن الطابور الصباحي',qd:'غيابكم عن اليوم الدراسي كاملاً',pa:`غيابكم عن ${i.w?'حصة الانتظار':'الحصة'} (${i.n||'…'}) المسندة إليكم`,ql:`تأخركم صباحاً عن بداية الدوام${i.t?` (حضرتم الساعة ${i.t}، وموعد الطابور ${C().q})`:''}`,pl:`تأخركم عن الحصة (${i.n}) (حضرتم الساعة ${i.t} وموعد بدايتها ${hm(ps(i.n))})`,sa:`عدم تحضيركم الطلاب في منصة مدرستي للحصة (${i.n}) رغم انتهائها`,xe:`خروجكم قبل نهاية الدوام الرسمي (خرجتم الساعة ${i.t||'…'} ونهاية الدوام ${C().e})`}[i.ty];
- box=`مدرسة المثناة الابتدائية\nمساءلة إدارية\n\nالتاريخ: ${hj} هـ — ${d}\n\nالمكرم الأستاذ/ ${s.name||''} (${s.role||''}${s.sp?' - '+s.sp:''})        وفقه الله\n\nالسلام عليكم ورحمة الله وبركاته،\n\nوبعد: فقد تبيّن من سجل المتابعة اليومي لهذا اليوم ${w}.\n\nوعليه نأمل منكم إفادتنا كتابياً بأسباب ذلك خلال (24) ساعة من استلام هذا الخطاب، مع إرفاق ما يثبت العذر إن وجد، ليتسنى اتخاذ ما يلزم وفق الأنظمة واللوائح المعمول بها.\n\nإفادة الموظف:\n..................................................................\n\nالاسم: ${s.name||''}    التوقيع: ..............    التاريخ: ..............\n\nمدير المدرسة\nد. وليد عمر القرشي`;render()}
+ box=`مدرسة المثناة الابتدائية\nمساءلة إدارية\n\nالتاريخ: ${hj} هـ — ${d}\n\nالمكرم الأستاذ/ ${s.name||''} (${s.role||''}${s.sp?' - '+s.sp:''})        وفقه الله\n\nالسلام عليكم ورحمة الله وبركاته،\n\nوبعد: فقد تبيّن من سجل المتابعة اليومي لهذا اليوم ${w}.\n\nوعليه نأمل منكم إفادتنا كتابياً بأسباب ذلك خلال (24) ساعة من استلام هذا الخطاب، مع إرفاق ما يثبت العذر إن وجد، ليتسنى اتخاذ ما يلزم وفق الأنظمة واللوائح المعمول بها.\n\nإفادة الموظف:\n..................................................................\n\nالاسم: ${s.name||''}    التوقيع: ..............    التاريخ: ..............\n\nمدير المدرسة\nد. وليد عمر القرشي`;if(ret)return box;render()}
 function editMl(id){const m=D.ml.find(x=>x.id===id);if(!m)return;CS=m.sid;CUR={ty:m.ty,n:m.n,id:m.id,date:m.date};box=m.text;render();window.scrollTo(0,document.body.scrollHeight)}
 function waHref(){const s=D.staff.find(x=>x.id===CS)||{};return'https://wa.me/'+phn(s.ph)+'?text='+encodeURIComponent(box)}
 function sendMl(){call('ml',{target:CS,ty:CUR.ty,n:CUR.n||0,text:box,id:CUR.id||'',date:CUR.date||date},r=>{if(!r.err){toast('تم الحفظ والإرسال للمعلم');box='';CUR=null;load()}})}
@@ -159,7 +165,10 @@ function stats(){const c=C(),S={};D.staff.forEach(s=>S[s.id]={name:s.name,ql:0,q
   if(r.s==='l'){x.ql++;bump(r.dt,'l')}if(r.s==='a'){x.qa++;bump(r.dt,'a')}if(r.s==='d'){x.qd++;bump(r.dt,'a')}});
  R.p.forEach(r=>{const x=S[r.sid];if(x&&mins(r.tin)>mins(c.s)+(+r.n-1)*c.len){x.pl++;bump(r.dt,'l')}});
  R.x.forEach(r=>{const x=S[r.sid];if(x&&mins(r.tx)<mins(c.e)){x.xe++;bump(r.dt,'a')}});
- if(R.st){const stset=new Set(R.st.map(r=>r.dt+'|'+r.sid+'|'+r.n));R.p.forEach(r=>{const x=S[r.sid];if(x&&!stset.has(r.dt+'|'+r.sid+'|'+r.n)&&(r.dt<D.today||(r.dt===D.today&&mins(D.now)>=mins(c.s)+(+r.n)*c.len))){x.sa++;bump(r.dt,'a')}})}
+ if(R.st){const kk=r=>r.dt+'|'+r.sid+'|'+r.n,conf=new Set(R.st.filter(r=>r.t!=='X').map(kk)),miss=new Set();
+  R.p.forEach(r=>{if(!conf.has(kk(r))&&(r.dt<D.today||(r.dt===D.today&&mins(D.now)>=mins(c.s)+(+r.n)*c.len)))miss.add(kk(r))});
+  R.st.filter(r=>r.t==='X').forEach(r=>miss.add(kk(r)));
+  miss.forEach(key=>{const [dt,id]=key.split('|'),x=S[id];if(x){x.sa++;bump(dt,'a')}})}
  const pset=new Set(R.p.map(r=>r.dt+'|'+r.sid+'|'+r.n));
  Object.keys(hasQ).forEach(k=>{const [dt,id]=k.split('|');if(hasQ[k]==='d'||!S[id])return;const w=dow(dt);
   const ns=new Set([...D.tt.filter(t=>t.sid===id&&t.day===w&&t.type==='فعلية').map(t=>t.n),...R.sb.filter(b=>b.dt===dt&&b.sub===id).map(b=>b.n)]);
@@ -183,11 +192,11 @@ function drawS(){if(!R||typeof Chart==='undefined'||!$('#c1'))return;const s=sta
  mk('#c4',{type:'bar',data:{labels:DAYS,datasets:[{label:'تأخر',data:s.wd.map(x=>x.l),backgroundColor:'#d98a00'},{label:'غياب وخروج',data:s.wd.map(x=>x.a),backgroundColor:'#c0392b'}]}})}
 /* المنسوبون */
 function spinVal(){let v=$('#fk').value.trim();if(!v){const d=$('#fp').value.replace(/\D/g,'');if(d.length>=4)v=d.slice(-4)}return v}
-function saveStaff(){const n=$('#fn').value.trim();if(!n)return toast('اكتب الاسم');call('staff_set',{id:EDS==='new'?'':EDS,target:'',name:n,job:$('#fr').value,sp:$('#fs').value.trim(),ph:$('#fp').value.trim(),spin:spinVal(),perm:[$('#fq').checked?'queue':'',$('#ft').checked?'track':''].filter(Boolean).join(',')},r=>{if(!r.err){toast('تم الحفظ');EDS='';load()}})}
-function staffForm(s){return`<div class="card"><b>${s.id?'تعديل منسوب':'إضافة منسوب'}</b><div class="row" style="margin-top:8px"><input id="fn" class="keep g" placeholder="الاسم" value="${esc(s.name||'')}"><select id="fr">${ROLES.map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:6px"><input id="fs" class="keep g" placeholder="التخصص" value="${esc(s.sp||'')}"><input id="fp" class="keep g" inputmode="tel" placeholder="الجوال 05xxxxxxxx" value="${esc(s.ph||'')}"><input id="fk" class="keep g" inputmode="numeric" placeholder="الرمز (إن تُرك فارغاً: آخر 4 أرقام من الجوال)" value="${esc(s.pin||'')}"></div><label style="display:block;margin:8px 0"><input type="checkbox" id="fq" ${(s.perm||'').includes('queue')?'checked':''}> صلاحية تحضير الطابور</label><label style="display:block;margin:8px 0"><input type="checkbox" id="ft" ${(s.perm||'').includes('track')?'checked':''}> صلاحية تتبع تحضير الطلاب في مدرستي</label><div class="row"><button class="p" onclick="saveStaff()">حفظ</button><button onclick="EDS='';render()">إلغاء</button></div></div>`}
+function saveStaff(){const n=$('#fn').value.trim();if(!n)return toast('اكتب الاسم');call('staff_set',{id:EDS==='new'?'':EDS,target:'',name:n,job:$('#fr').value,sp:$('#fs').value.trim(),ph:$('#fp').value.trim(),spin:spinVal(),perm:[...document.querySelectorAll('.pm:checked')].map(e=>e.value).join(',')},r=>{if(!r.err){toast('تم الحفظ');EDS='';load()}})}
+function staffForm(s){return`<div class="card"><b>${s.id?'تعديل منسوب':'إضافة منسوب'}</b><div class="row" style="margin-top:8px"><input id="fn" class="keep g" placeholder="الاسم" value="${esc(s.name||'')}"><select id="fr">${ROLES.map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select></div><div class="row" style="margin-top:6px"><input id="fs" class="keep g" placeholder="التخصص" value="${esc(s.sp||'')}"><input id="fp" class="keep g" inputmode="tel" placeholder="الجوال 05xxxxxxxx" value="${esc(s.ph||'')}"><input id="fk" class="keep g" inputmode="numeric" placeholder="الرمز (إن تُرك فارغاً: آخر 4 أرقام من الجوال)" value="${esc(s.pin||'')}"></div>${permBoxes(s.perm||'')}<div class="row"><button class="p" onclick="saveStaff()">حفظ</button><button onclick="EDS='';render()">إلغاء</button></div></div>`}
 function vM(){let h='<div class="row"><button class="p" onclick="EDS=\'new\';render()">+ إضافة منسوب</button></div>';
  if(EDS==='new')h+=staffForm({});
- D.staff.forEach(s=>{h+=EDS===s.id?staffForm(s):`<div class="card row"><span class="g"><b>${esc(s.name)}</b> <span class="tag">${esc(s.role)}</span>${s.sp?` <span class="tag">${esc(s.sp)}</span>`:''}${(s.perm||'').includes('queue')?' <span class="tag ok">تحضير الطابور</span>':''}${(s.perm||'').includes('track')?' <span class="tag ok">تتبع تحضير الطلاب</span>':''}<div class="sub">${esc(s.ph||'لا جوال')} · الرمز ${esc(s.pin||'—')}</div></span><button title="تعديل" onclick="EDS='${s.id}';render()">✏️</button>${delBtn('staff|'+s.id)}</div>`});
+ D.staff.forEach(s=>{h+=EDS===s.id?staffForm(s):`<div class="card row"><span class="g"><b>${esc(s.name)}</b> <span class="tag">${esc(s.role)}</span>${s.sp?` <span class="tag">${esc(s.sp)}</span>`:''}${permTags(s.perm||'')}<div class="sub">${esc(s.ph||'لا جوال')} · الرمز ${esc(s.pin||'—')}</div></span><button title="تعديل" onclick="EDS='${s.id}';render()">✏️</button>${delBtn('staff|'+s.id)}</div>`});
  return h}
 /* الجدول */
 function cyc(d,n){const i=D.tt.findIndex(r=>r.sid===SEL&&r.day===d&&r.n===n),O=['','فعلية','ح٢','ح١'],nx=O[(O.indexOf(i<0?'':D.tt[i].type)+1)%4];
@@ -209,17 +218,26 @@ function vC(){const sn=D.cfg.season||'w';let h=`<h2>نوع الدوام</h2><div
  h+='<h2>إرسال الرابط والرمز عبر واتساب</h2>'+D.staff.map(s=>`<div class="card row"><span class="g">${esc(s.name)}</span>${s.ph?`<a class="tag" target="_blank" href="https://wa.me/${phn(s.ph)}?text=${encodeURIComponent('المكرم '+s.name+' وفقه الله\nهذا رابط تطبيق مدرسة المثناة:\n'+LINK()+'\nرمزك: '+s.pin+'\nمدير المدرسة د. وليد عمر القرشي')}">إرسال</a>`:'<span class="tag">لا جوال</span>'}</div>`).join('');
  return h+'<div class="row" style="margin-top:12px"><button class="d" onclick="logout()">تسجيل خروج الإدارة</button></div>'}
 /* تتبع تحضير الطلاب */
-let KF=0;
-function trkSet(id,n){D.st=D.st||{};D.st[id+'_'+n]=nowT();call('stset',{target:id,n,t:nowT()});render()}
+let KF=0,BK='';
+function trkSet(id,n,v){const t=v||nowT();D.st=D.st||{};D.st[id+'_'+n]=t;call('stset',{target:id,n,t});render()}
 function trkDel(id,n){delete (D.st||{})[id+'_'+n];call('stdel',{target:id,n});render()}
+function bulkSa(){const L=incidents(D.staff.map(s=>s.id)).filter(i=>i.ty==='sa'&&!D.ml.some(m=>m.id===date+'_'+i.sid+'_sa_'+(i.n||0)));
+ if(!L.length)return toast('لا توجد مخالفات جديدة لإرسالها');
+ if(BK!=='1'){BK='1';render();setTimeout(()=>{if(BK==='1'){BK='';render()}},4000);return}
+ BK='';const sv=[CS,CUR,box];L.forEach(i=>{const t=gen(i,1);call('ml',{target:i.sid,ty:'sa',n:i.n||0,text:t,id:''})});CS=sv[0];CUR=sv[1];box=sv[2];
+ toast('تم إرسال '+L.length+' مساءلة للمنسوبين');setTimeout(()=>load(),1500)}
+function kItem(s,i){return`<div class="row" style="margin-top:6px"><b>حصة ${i.n}</b><span class="tag">${hm(ps(i.n))}–${hm(pe(i.n))}</span>`+
+ (i.state==='d'?`<span class="tag ok">✔ ${esc(i.t)}</span><button onclick="trkSet('${s.id}',${i.n},'X')">✖ لم يُحضَّر</button><button class="d" onclick="trkDel('${s.id}',${i.n})">إلغاء</button>`
+ :i.state==='x'?`<span class="tag bad">✖ لم يُحضَّر (تحقق)</span><button class="p" onclick="trkSet('${s.id}',${i.n})">✔ تم</button><button class="d" onclick="trkDel('${s.id}',${i.n})">إلغاء</button>`
+ :i.state==='m'?`<span class="tag bad">لم يُحضَّر</span><button class="p" onclick="trkSet('${s.id}',${i.n})">✔ تم</button><button onclick="trkSet('${s.id}',${i.n},'X')">✖ تأكيد عدم التحضير</button>`
+ :`<span class="tag">لم تنتهِ</span><button onclick="trkSet('${s.id}',${i.n})">✔ تم</button><button onclick="trkSet('${s.id}',${i.n},'X')">✖</button>`)+'</div>'}
 function vK(){const st=D.st||{},rows=[];let tot=0,done=0,miss=0;
  D.staff.forEach(s=>{const P=dayPs(s.id);if(!P.length)return;
-  const items=P.map(n=>{const t=st[s.id+'_'+n],passed=D.date<D.today||(D.date===D.today&&mins(nowT())>=pe(n));tot++;if(t)done++;else if(passed)miss++;return{n,t,state:t?'d':passed?'m':'w'}});rows.push({s,items})});
+  const items=P.map(n=>{const t=st[s.id+'_'+n],passed=D.date<D.today||(D.date===D.today&&mins(nowT())>=pe(n)),state=t==='X'?'x':t?'d':passed?'m':'w';tot++;if(state==='d')done++;else if(state==='x'||state==='m')miss++;return{n,t,state}});rows.push({s,items})});
  let h=dateBar()+`<div class="stats"><div><b>${tot}</b>حصص</div><div><b class="ok">${done}</b>تم التحضير</div><div><b class="bad">${miss}</b>لم يُحضَّر</div><div><b>${tot-done-miss}</b>قادمة</div></div>`;
- h+=`<div class="row"><button class="${KF?'on':''}" onclick="KF=${KF?0:1};render()">${KF?'عرض الكل':'غير المحضَّر فقط'}</button><a class="tag" target="_blank" href="https://schools.madrasati.sa">فتح مدرستي</a></div><div class="sub">سجّل ✔ بعد أن تتحقق من التحضير في منصة مدرستي. التطبيق لا يتصل بالمنصة.</div>`;
- rows.forEach(({s,items})=>{const its=KF?items.filter(i=>i.state==='m'):items;if(!its.length)return;const ms=items.filter(i=>i.state==='m').map(i=>i.n);
-  h+=`<div class="card"><div class="row"><b class="g">${esc(s.name)}${s.sp?` <span class="tag">${esc(s.sp)}</span>`:''}</b>${ms.length&&s.ph?`<a class="tag" target="_blank" href="https://wa.me/${phn(s.ph)}?text=${encodeURIComponent('المكرم '+s.name+' وفقه الله\nنذكّركم بتحضير الطلاب في منصة مدرستي للحصة ('+ms.join('، ')+').\nشاكرين تعاونكم.')}">تذكير واتساب</a>`:''}</div>`+
-  its.map(i=>`<div class="row" style="margin-top:6px"><b>حصة ${i.n}</b><span class="tag">${hm(ps(i.n))}–${hm(pe(i.n))}</span>${i.state==='d'?`<span class="tag ok">✔ ${esc(i.t)}</span><button class="d" onclick="trkDel('${s.id}',${i.n})">إلغاء</button>`:i.state==='m'?`<span class="tag bad">لم يُحضَّر</span><button class="p" onclick="trkSet('${s.id}',${i.n})">تسجيل ✔</button>`:`<span class="tag">لم تنتهِ</span><button onclick="trkSet('${s.id}',${i.n})">تسجيل ✔</button>`}</div>`).join('')+'</div>'});
+ h+=`<div class="row"><button class="${KF?'on':''}" onclick="KF=${KF?0:1};render()">${KF?'عرض الكل':'غير المحضَّر فقط'}</button><a class="tag" target="_blank" href="https://schools.madrasati.sa">فتح مدرستي</a>${can('acc')?`<button class="p" onclick="bulkSa()">${BK==='1'?'تأكيد الإرسال':'📨 إرسال مساءلة لغير المحضَّرين'}</button>`:''}</div><div class="sub">تحقق من التحضير في منصة مدرستي ثم سجّل ✔ أو ✖. التطبيق لا يتصل بالمنصة. يرسل زر المساءلة خطاباً لكل حصة لم تُحضَّر (أو أكّدت عدم تحضيرها) إلى المنسوب داخل التطبيق.</div>`;
+ rows.forEach(({s,items})=>{const its=KF?items.filter(i=>i.state==='m'||i.state==='x'):items;if(!its.length)return;const ms=items.filter(i=>i.state==='m'||i.state==='x').map(i=>i.n);
+  h+=`<div class="card"><div class="row"><b class="g">${esc(s.name)}${s.sp?` <span class="tag">${esc(s.sp)}</span>`:''}</b>${ms.length&&s.ph?`<a class="tag" target="_blank" href="https://wa.me/${phn(s.ph)}?text=${encodeURIComponent('المكرم '+s.name+' وفقه الله\nنذكّركم بتحضير الطلاب في منصة مدرستي للحصة ('+ms.join('، ')+').\nشاكرين تعاونكم.')}">تذكير واتساب</a>`:''}</div>`+its.map(i=>kItem(s,i)).join('')+'</div>'});
  if(!tot)h+='<div class="card">لا توجد حصص مسندة في هذا اليوم.</div>';return h}
 /* التوقيع والختم */
 function loadImg(){IMG.ok=1;call('img',{},r=>{if(r&&r.err){IMG.sig=(D.cfg||{}).sig||'';IMG.stamp=(D.cfg||{}).stamp||'';toast('تنبيه: شغّل ملف migrate3 في Supabase ليكتمل عمل التوقيع والختم');render()}else if(r){IMG.sig=r.sig||'';IMG.stamp=r.stamp||'';render()}})}
@@ -238,7 +256,7 @@ async function shareImg(text){toast('جارٍ تجهيز الصورة…');const
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='mosaala.png';a.click();toast('تم تنزيل الصورة')},'image/png')}
 /* العرض */
 function render(){if(!D)return;const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('keep'))return;CH.forEach(c=>c.destroy());CH=[];
- const T=ADM?[['q','الطابور'],['p','الحصص'],['k','تتبع التحضير'],['w','الانتظار'],['a','المساءلات'],['s','الإحصاء'],['m','المنسوبون'],['t','الجدول'],['c','الإعدادات']]:(D.full?[['me','حصصي'],...(D.canq?[['q','تحضير الطابور']]:[]),...(D.cant?[['k','تتبع تحضير الطلاب']]:[])]:[]);
+ const T=ADM?[['q','الطابور'],['p','الحصص'],['k','تتبع التحضير'],['w','الانتظار'],['a','المساءلات'],['s','الإحصاء'],['m','المنسوبون'],['t','الجدول'],['c','الإعدادات']]:(D.full?[['me','حصصي'],...permTabs()]:[]);
  let h=T.length?'<div class="tabs">'+T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')+'</div>':'';
  const V={k:vK,q:vQ,p:vP,w:vW,a:vA,s:vS,m:vM,t:vT2,c:vC,me:vMe};if(!T.some(t=>t[0]===tab))tab=ADM?'q':'me';
  $('#app').innerHTML=h+V[tab]();if(ADM&&tab==='s')drawS()}
